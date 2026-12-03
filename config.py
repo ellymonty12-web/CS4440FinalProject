@@ -1,15 +1,21 @@
 # config.py
 
-# The server listens on all available network interfaces.
-SERVER_HOST = "0.0.0.0"
+# Network settings
+SERVER_HOST = "0.0.0.0" # Server will listen on all available interfaces
+SERVER_PORT = 5555      # Port number for the server to listen on
 
-# TCP port used for the multiplayer game.
-SERVER_PORT = 5555
-
-# Game window dimensions.
+# Window settings
 WIDTH = 800
 HEIGHT = 600
 
-# Paddle settings.
-PADDLE_SPEED = 20
-PADDLE_LIMIT = 250
+# Paddle settings
+PADDLE_SPEED = 20   # Speed at which the paddle moves
+PADDLE_LIMIT = 250  # Maximum distance the paddle can move from the center of the screen
+
+# Server update settings
+UPDATE_RATE = 30                    # Number of updates per second
+UPDATE_INTERVAL = 1 / UPDATE_RATE   # Server updates game state every 1/30th of a second = 33 milliseconds
+
+# Maximum time allowed for a socket operation.
+SOCKET_TIMEOUT = 2.0    # Maximum time in seconds to wait for a socket operation before timing out
+                        # This is important to prevent the server from hanging indefinitely if a client becomes unresponsive or disconnects unexpectedly.
