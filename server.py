@@ -112,38 +112,6 @@ def broadcast_state():
         except OSError:
             disconnect_client(conn, player_id)
 
-# --- Ball update ---
-# Function to update the ball's position based on its velocity and the elapsed time since the last update. 
-# It also checks for collisions with the boundaries of the game area and resets the ball's position if it goes out of bounds.
-def update_ball(delta_time):
-    """Update the ball's position on the server."""
-
-    with game_lock:
-
-        # Wait until both players are connected before updating the ball's position.
-        # If a player disconnects, the ball will reset to the center of the screen until both players are connected again.
-        if len(clients) < 2:
-            ball["x"] = BALL_START_X
-            ball["y"] = BALL_START_Y
-            return
-
-        # Calculate the new position of the ball
-        ball["x"] += ball["dx"] * delta_time
-        ball["y"] += ball["dy"] * delta_time
-
-        # Calculate the boundaries of the game area based on the window size and ball radius
-        x_limit = WIDTH / 2 - BALL_RADIUS
-        y_limit = HEIGHT / 2 - BALL_RADIUS
-
-        # Temporary reset until collision detection is implemented.
-        if (
-            # abs is used to check if the ball's position exceeds the defined limits in either direction (left/right or up/down).
-            abs(ball["x"]) > x_limit or
-            abs(ball["y"]) > y_limit
-        ):
-            ball["x"] = BALL_START_X
-            ball["y"] = BALL_START_Y
-
 # Client thread
 # Function to handle incoming movement requests from a connected client.
 def handle_client(conn, player_id):
@@ -227,7 +195,56 @@ def handle_client(conn, player_id):
     finally:
         disconnect_client(conn, player_id)
 
-# Game update thread
+# --- Ball update ---
+# Function to update the ball's position based on its velocity and the elapsed time since the last update. 
+# It also checks for collisions with the boundaries of the game area and resets the ball's position if it goes out of bounds.
+def update_ball(delta_time):
+    """Update the ball's position and handle wall collisions."""
+
+    # Critical section: ensure that the ball's position is updated safely without interference from other threads.
+    # The game_lock is used to synchronize access to the ball's position and velocity, 
+    # preventing race conditions when multiple threads attempt to read or modify the ball's state simultaneously.
+    with game_lock:
+
+        # Wait until both players are connected before updating the ball's position.
+        # If a player disconnects, the ball will reset to the center of the screen until both players are connected again.
+        if len(clients) < 2:
+            ball["x"] = BALL_START_X
+            ball["y"] = BALL_START_Y
+            ball["dx"] = BALL_SPEED_X
+            ball["dy"] = BALL_SPEED_Y
+            return
+
+        # Calculate the new position of the ball
+        ball["x"] += ball["dx"] * delta_time
+        ball["y"] += ball["dy"] * delta_time
+
+        # Calculate the boundaries of the game area based on the window size and ball radius
+        x_limit = WIDTH / 2 - BALL_RADIUS
+        y_limit = HEIGHT / 2 - BALL_RADIUS
+
+        # Top wall collision
+        # If the ball's y-coordinate exceeds the upper boundary of the game area, 
+        # it is reset to the boundary and its vertical velocity is reversed to simulate a bounce.
+        if ball["y"] >= y_limit:
+            ball["y"] = y_limit   # Reset the ball's y-coordinate to the upper boundary of the game area
+            ball["dy"] = -abs(ball["dy"])  # Reverse the vertical direction of the ball to bounce off the top wall
+
+        # Bottom wall collision
+        # If the ball's y-coordinate goes below the lower boundary of the game area,
+        # it is reset to the boundary and its vertical velocity is reversed to simulate a bounce.
+        elif ball["y"] <= -y_limit:
+            ball["y"] = -y_limit    # Reset the ball's y-coordinate to the lower boundary of the game area
+            ball["dy"] = abs(ball["dy"])  # Reverse the vertical direction of the ball to bounce off the bottom wall
+
+        # Temporary ball reset if it goes out of bounds horizontally (left or right)
+        # If the ball's x-coordinate goes beyond the left or right boundaries of the game area,
+        # it is reset to the center of the screen and its velocity is reset to the initial values.
+        if abs(ball["x"]) >= x_limit:
+            ball["x"] = BALL_START_X  # Reset the ball's x-coordinate to the center of the screen
+            ball["y"] = BALL_START_Y  # Reset the ball's y-coordinate to the center of the screen
+
+# --- Game update thread ---
 # Function to update and broadcast the game state at regular intervals.
 def game_loop():
     """Update and broadcast the game at regular intervals."""
