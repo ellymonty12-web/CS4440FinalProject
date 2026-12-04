@@ -7,15 +7,22 @@ import json
 import time
 
 # --- Import configuration constants ---
+# Importing constants from the config.py file to use in the server code. 
+# These constants define various settings for the server, game mechanics, and network communication.
 from config import (
     SERVER_HOST,
     SERVER_PORT,
+    WIDTH,
+    HEIGHT,
     PADDLE_SPEED,
     PADDLE_LIMIT,
     UPDATE_INTERVAL,
     SOCKET_TIMEOUT,
     BALL_START_X,
-    BALL_START_Y
+    BALL_START_Y,
+    BALL_RADIUS,
+    BALL_SPEED_X,
+    BALL_SPEED_Y
 )
 
 
@@ -29,7 +36,9 @@ paddles = {
 # Stores the current position of the ball in the game.
 ball = {
     "x": BALL_START_X,  # Ball's initial x-coordinate (center of the screen)
-    "y": BALL_START_Y   # Ball's initial y-coordinate (center of the screen)
+    "y": BALL_START_Y,   # Ball's initial y-coordinate (center of the screen)
+    "dx": BALL_SPEED_X,  # Ball's initial velocity in the x-direction (units per second)
+    "dy": BALL_SPEED_Y   # Ball's initial velocity in the y-direction (units per second)
 }
 
 # Stores the sockets of connected players.
@@ -103,6 +112,37 @@ def broadcast_state():
         except OSError:
             disconnect_client(conn, player_id)
 
+# --- Ball update ---
+# Function to update the ball's position based on its velocity and the elapsed time since the last update. 
+# It also checks for collisions with the boundaries of the game area and resets the ball's position if it goes out of bounds.
+def update_ball(delta_time):
+    """Update the ball's position on the server."""
+
+    with game_lock:
+
+        # Wait until both players are connected before updating the ball's position.
+        # If a player disconnects, the ball will reset to the center of the screen until both players are connected again.
+        if len(clients) < 2:
+            ball["x"] = BALL_START_X
+            ball["y"] = BALL_START_Y
+            return
+
+        # Calculate the new position of the ball
+        ball["x"] += ball["dx"] * delta_time
+        ball["y"] += ball["dy"] * delta_time
+
+        # Calculate the boundaries of the game area based on the window size and ball radius
+        x_limit = WIDTH / 2 - BALL_RADIUS
+        y_limit = HEIGHT / 2 - BALL_RADIUS
+
+        # Temporary reset until collision detection is implemented.
+        if (
+            # abs is used to check if the ball's position exceeds the defined limits in either direction (left/right or up/down).
+            abs(ball["x"]) > x_limit or
+            abs(ball["y"]) > y_limit
+        ):
+            ball["x"] = BALL_START_X
+            ball["y"] = BALL_START_Y
 
 # Client thread
 # Function to handle incoming movement requests from a connected client.
@@ -192,16 +232,30 @@ def handle_client(conn, player_id):
 def game_loop():
     """Update and broadcast the game at regular intervals."""
 
+    previous_time = time.monotonic()  # Record the previous time to calculate the elapsed time for each update.
+
     while not stop_event.is_set():
 
         start_time = time.monotonic()   # Record the start time of the update loop to calculate elapsed time for consistent update intervals.
 
-        # Future ball physics will be added here.
+        # Calculate the elapsed time since the last update.
+        delta_time = start_time - previous_time
+        previous_time = start_time
 
+        # Prevent the ball from moving too far in a single update if the server is running slowly.
+        # This ensures that the ball's movement remains consistent and prevents it from "jumping" too far in a single update.
+        delta_time = min(delta_time, 0.05) # Limit the maximum delta_time to 50 milliseconds (0.05 seconds) to prevent large jumps in ball position during slow updates.
+
+        # Update the ball's position based on its velocity and the elapsed time since the last update.
+        update_ball(delta_time)
+
+        # Send the updated game state to all connected clients.
         broadcast_state()
 
+        # Calculate how much time has elapsed since the start of this update loop iteration.
         elapsed_time = time.monotonic() - start_time
 
+        # Calculate the remaining time until the next update is due.
         remaining_time = UPDATE_INTERVAL - elapsed_time
 
         # Wait until the next update is due.

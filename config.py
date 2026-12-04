@@ -21,10 +21,16 @@ SOCKET_TIMEOUT = 2.0    # Maximum time in seconds to wait for a socket operation
                         # This is important to prevent the server from hanging indefinitely if a client becomes unresponsive or disconnects unexpectedly.
 
 
-# --- Ball settings ---
+# Ball settings
 # Initial position of the ball (center of the screen)
 BALL_START_X = 0
 BALL_START_Y = 0
-
 # Set the radius of the ball to coodinate units. This will be used to determine the size of the ball in the game.
 BALL_RADIUS = 10
+
+# --- Ball velocity settings ---
+# NOTE: since both BALL_SPEED_X and BALL_SPEED_Y are positive values, 
+# the ball will initially move in the positive X and Y directions (down and to the right) when the game starts. 
+# You can adjust these values to change the initial speed of the ball in each direction.
+BALL_SPEED_X = 240 # Speed of the ball in the X direction (units per second)
+BALL_SPEED_Y = 180 # Speed of the ball in the Y direction (units per second)
