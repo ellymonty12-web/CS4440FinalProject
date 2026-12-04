@@ -11,7 +11,8 @@ from config import (
     SERVER_PORT,
     WIDTH,
     HEIGHT,
-    PADDLE_SPEED
+    PADDLE_SPEED,
+    BALL_RADIUS
 )
 
 # Server address can be supplied from the command line.
@@ -45,6 +46,19 @@ def create_paddle(x, color):
 
 left_paddle = create_paddle(-350, "white")
 right_paddle = create_paddle(350, "cyan")
+
+# Create a ball.
+ball = turtle.Turtle()
+ball.speed(0)
+ball.shape("circle")
+ball.color("white")
+ball.penup()
+
+# Scale the ball's size based on the BALL_RADIUS from config.py.
+ball.shapesize(stretch_wid=BALL_RADIUS / 10, stretch_len=BALL_RADIUS / 10)
+
+# Wait for the server to send the initial ball position before displaying it.
+ball.hideturtle()
 
 # Display connection information.
 status = turtle.Turtle()
@@ -116,10 +130,20 @@ def update_screen():
             )
 
         elif message.get("type") == "state":
+
+            # Update paddle positions.
             paddles = message["paddles"]
 
             left_paddle.sety(paddles["1"])
             right_paddle.sety(paddles["2"])
+
+            # Update ball using the ball position from the server.
+            ball_state = message.get("ball") # Retrieve the ball's position from the server message
+
+            # Only update the ball's position if the server has sent a valid ball state.
+            if ball_state is not None:
+                ball.goto(ball_state["x"], ball_state["y"])
+                ball.showturtle()   # Show the ball only after receiving its position from the server
 
         elif message.get("type") == "error":
             status.clear()

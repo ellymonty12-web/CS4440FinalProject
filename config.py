@@ -19,3 +19,12 @@ UPDATE_INTERVAL = 1 / UPDATE_RATE   # Server updates game state every 1/30th of 
 # Maximum time allowed for a socket operation.
 SOCKET_TIMEOUT = 2.0    # Maximum time in seconds to wait for a socket operation before timing out
                         # This is important to prevent the server from hanging indefinitely if a client becomes unresponsive or disconnects unexpectedly.
+
+
+# --- Ball settings ---
+# Initial position of the ball (center of the screen)
+BALL_START_X = 0
+BALL_START_Y = 0
+
+# Set the radius of the ball to coodinate units. This will be used to determine the size of the ball in the game.
+BALL_RADIUS = 10
