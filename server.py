@@ -6,21 +6,30 @@ import threading
 import json
 import time
 
-# Import configuration constants
+# --- Import configuration constants ---
 from config import (
     SERVER_HOST,
     SERVER_PORT,
     PADDLE_SPEED,
     PADDLE_LIMIT,
     UPDATE_INTERVAL,
-    SOCKET_TIMEOUT
+    SOCKET_TIMEOUT,
+    BALL_START_X,
+    BALL_START_Y
 )
 
-# Shared server data
+
+# --- Shared server data ---
 # Stores the vertical position of each paddle.
 paddles = {
     "1": 0, # Dictionary key "1" represents Player 1's paddle position (0 = center)
     "2": 0  # Dictionary key "2" represents Player 2's paddle position (0 = center)
+}
+
+# Stores the current position of the ball in the game.
+ball = {
+    "x": BALL_START_X,  # Ball's initial x-coordinate (center of the screen)
+    "y": BALL_START_Y   # Ball's initial y-coordinate (center of the screen)
 }
 
 # Stores the sockets of connected players.
@@ -80,7 +89,8 @@ def broadcast_state():
     with game_lock:
         state = {
             "type": "state",
-            "paddles": paddles.copy()   # Create a copy of the paddles dictionary to avoid race conditions when sending data to clients
+            "paddles": paddles.copy(),   # Create a copy of the paddles dictionary to avoid race conditions when sending data to clients
+            "ball": ball.copy()         # Create a copy of the ball dictionary to avoid race conditions when sending data to clients
         }
 
         connections = list(clients.items())
