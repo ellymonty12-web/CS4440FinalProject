@@ -12,6 +12,10 @@ from config import (
     WIDTH,
     HEIGHT,
     PADDLE_SPEED,
+    PADDLE_WIDTH,
+    PADDLE_HEIGHT,
+    LEFT_PADDLE_X,
+    RIGHT_PADDLE_X,
     BALL_RADIUS
 )
 
@@ -34,11 +38,19 @@ screen.tracer(0)
 
 # Create a paddle.
 def create_paddle(x, color):
+    """Create a paddle using the shared configuration settings from config.py."""
+
     paddle = turtle.Turtle()
     paddle.speed(0)
     paddle.shape("square")
     paddle.color(color)
-    paddle.shapesize(stretch_wid=5, stretch_len=1)
+
+    # Scale default 20x20 square shape to the desired paddle dimensions using the PADDLE_WIDTH and PADDLE_HEIGHT from config.py.
+    paddle.shapesize(
+        stretch_wid=PADDLE_HEIGHT / 20, 
+        stretch_len=PADDLE_WIDTH / 20
+    )
+    
     paddle.penup()
     paddle.goto(x, 0)
     return paddle

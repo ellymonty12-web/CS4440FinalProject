@@ -10,7 +10,18 @@ HEIGHT = 600
 
 # Paddle settings
 PADDLE_SPEED = 20   # Speed at which the paddle moves
-PADDLE_LIMIT = 250  # Maximum distance the paddle can move from the center of the screen
+
+# Paddle dimensions
+PADDLE_WIDTH = 20
+PADDLE_HEIGHT = 100
+
+# Horizontal position of the paddle
+LEFT_PADDLE_X = -350
+RIGHT_PADDLE_X = 350
+
+# Maximum vertical position of the paddle's center (to prevent the paddle from going off-screen)
+PADDLE_LIMIT = (HEIGHT / 2) - (PADDLE_HEIGHT / 2)  # Maximum vertical position of the paddle's center
+
 
 # Server update settings
 UPDATE_RATE = 30                    # Number of updates per second
