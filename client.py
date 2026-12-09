@@ -15,15 +15,56 @@ from config import (
     PADDLE_SPEED
 )
 
-# Server address
-SERVER_IP = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
+# Server address.
+# Use localhost if no address is provided.
+SERVER_IP = (
+    sys.argv[1]
+    if len(sys.argv) > 1
+    else "127.0.0.1"
+)
+
+# Server port.
+# Use the default port from config.py if none is provided.
+try:
+    PORT = (
+        int(sys.argv[2])
+        if len(sys.argv) > 2
+        else SERVER_PORT
+    )
+
+    # Validate the port number.
+    if not 1 <= PORT <= 65535:
+        raise ValueError
+
+except ValueError:
+    print("Invalid port. Enter a number from 1 to 65535.")
+    sys.exit(1)
+
 
 # Message queue
 messages = queue.Queue()
 
-# Connect to server
+# Create an IPv4 TCP socket.
 client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client.connect((SERVER_IP, SERVER_PORT))
+
+try:
+    print(f"Connecting to {SERVER_IP}:{PORT}...")
+
+    # Limit the time spent attempting to connect.
+    client.settimeout(10.0)
+
+    client.connect((SERVER_IP, PORT))
+
+    # Restore normal blocking socket operations.
+    client.settimeout(None)
+
+    print("Connected to server.")
+
+except OSError as error:
+    print(f"Unable to connect to the server: {error}")
+    client.close()
+    sys.exit(1)
+
 
 # Create game window
 screen = turtle.Screen()
