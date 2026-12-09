@@ -34,6 +34,12 @@ paddles = {
     "2": 0  # Dictionary key "2" represents Player 2's paddle position (0 = center)
 }
 
+# Stores the score of each player.
+scores = {
+    "1": 0, # Left team (Player 1) score
+    "2": 0  # Right team (Player 2) score
+}
+
 # Stores the current position of the ball in the game.
 ball = {
     "x": BALL_START_X,  # Ball's initial x-coordinate (center of the screen)
@@ -73,10 +79,22 @@ def disconnect_client(conn, player_id):
     # Critical section: ensure that the socket still belongs to the player before removing it.
     with game_lock:
         # Make sure this socket still belongs to the player.
-        if clients.get(player_id) is conn:  # Check if the socket connection is still associated with the player ID
+        if clients.get(player_id) is conn:
             clients.pop(player_id)
             paddles[player_id] = 0
+
+            # Reset the scores for the next match.
+            scores["1"] = 0
+            scores["2"] = 0
+
+            # Reset the ball for the next match.
+            ball["x"] = BALL_START_X
+            ball["y"] = BALL_START_Y
+            ball["dx"] = BALL_SPEED_X
+            ball["dy"] = BALL_SPEED_Y
+
             removed = True
+
 
     try:
         # Shutdown the socket to prevent further communication.
@@ -100,7 +118,8 @@ def broadcast_state():
         state = {
             "type": "state",
             "paddles": paddles.copy(),   # Create a copy of the paddles dictionary to avoid race conditions when sending data to clients
-            "ball": ball.copy()         # Create a copy of the ball dictionary to avoid race conditions when sending data to clients
+            "ball": ball.copy(),         # Create a copy of the ball dictionary to avoid race conditions when sending data to clients
+            "scores": scores.copy()      # Create a copy of the scores dictionary to avoid race conditions when sending data to clients
         }
 
         connections = list(clients.items())
@@ -246,12 +265,32 @@ def update_ball(delta_time):
                     ball["x"] = -paddle_x + BALL_RADIUS
                     ball["dx"] = abs(ball["dx"])
 
-        # Reset ball when it passes a paddle
-        if ball["x"] > WIDTH / 2 or ball["x"] < -WIDTH / 2:
+        # Ball passes the right side: Player 1 scores.
+        if ball["x"] > WIDTH / 2:
+
+            scores["1"] += 1
+
+            # Reset the ball to the center.
             ball["x"] = BALL_START_X
             ball["y"] = BALL_START_Y
-            ball["dx"] = -ball["dx"]
+
+            # Serve toward the left.
+            ball["dx"] = -abs(BALL_SPEED_X)
             ball["dy"] = BALL_SPEED_Y
+
+        # Ball passes the left side: Player 2 scores.
+        elif ball["x"] < -WIDTH / 2:
+
+            scores["2"] += 1
+
+            # Reset the ball to the center.
+            ball["x"] = BALL_START_X
+            ball["y"] = BALL_START_Y
+
+            # Serve toward the right.
+            ball["dx"] = abs(BALL_SPEED_X)
+            ball["dy"] = BALL_SPEED_Y
+
 
 #=================================================UPDATE
 

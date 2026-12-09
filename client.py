@@ -70,6 +70,17 @@ status.penup()
 status.goto(0, 250)
 
 
+# Scoreboard display.
+scoreboard = turtle.Turtle()
+scoreboard.hideturtle()
+scoreboard.speed(0)
+scoreboard.color("white")
+scoreboard.penup()
+scoreboard.goto(0, 195)
+
+# Store the last displayed scores.
+displayed_scores = None
+
 # Center line
 center_line = turtle.Turtle()
 center_line.hideturtle()
@@ -138,6 +149,29 @@ def move_down():
     send_move("down")
 
 
+# Update scoreboard
+def update_scoreboard(scores):
+    """Display the scores received from the server."""
+
+    global displayed_scores
+
+    # Only redraw the scoreboard when the scores change.
+    if scores == displayed_scores:
+        return
+
+    scoreboard.clear()  # Clear the previous score display.
+
+    # Display the updated scores in the format "Left: X     Right: Y".
+    scoreboard.write(
+        f'Left: {scores["1"]}     Right: {scores["2"]}',
+        align="center",
+        font=("Arial", 24, "bold")
+    )
+
+    # Update the displayed scores.
+    displayed_scores = scores.copy()
+
+
 # Update game screen
 def update_screen():
 
@@ -164,6 +198,12 @@ def update_screen():
 
             paddles = message["paddles"]
             ball_data = message.get("ball")
+            score_data = message.get("scores")
+
+            # Update the scoreboard.
+            if score_data is not None:
+                update_scoreboard(score_data)
+
 
             # Update paddles
             left_paddle.sety(paddles["1"])
