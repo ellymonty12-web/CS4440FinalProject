@@ -1,4 +1,5 @@
 
+
 # server.py
 
 import socket
@@ -16,10 +17,6 @@ from config import (
     HEIGHT,
     PADDLE_SPEED,
     PADDLE_LIMIT,
-    PADDLE_WIDTH,
-    PADDLE_HEIGHT,
-    LEFT_PADDLE_X,
-    RIGHT_PADDLE_X,
     UPDATE_INTERVAL,
     SOCKET_TIMEOUT,
     BALL_START_X,
@@ -199,62 +196,16 @@ def handle_client(conn, player_id):
     finally:
         disconnect_client(conn, player_id)
 
-def check_paddle_collision(previous_x, previous_y):
-    """Check if the ball crosses the paddle's front edge.
-    Function must be called while game_lock is held to ensure thread safety when accessing shared game state."""
-
-    half_width = PADDLE_WIDTH / 2
-    half_height = PADDLE_HEIGHT / 2
-
-    # Calculate ball's center position based on contact with the paddle's front edge.
-    left_contact_x = (LEFT_PADDLE_X + half_width + BALL_RADIUS)
-    right_contact_x = (RIGHT_PADDLE_X - half_width - BALL_RADIUS)
-
-    # Check collision with the left paddle.
-    if (
-        ball["dx"] < 0 and  # Ball is moving left
-        previous_x >= left_contact_x and  # Ball was previously to the right of the left paddle's front edge
-        ball["x"] <= left_contact_x  # Ball is now at or to the left of the left paddle's front edge
-    ):
-        # Estimate the ball's vertical position at the time of contact
-        fraction = (left_contact_x - previous_x) / (ball["x"] - previous_x)
-        contact_y = previous_y + (ball["y"] - previous_y) * fraction
-
-        # Check for vertical overlap
-        if abs(contact_y - paddles["1"]) <= (half_height + BALL_RADIUS):
-            ball["x"] = left_contact_x  # Reset ball's x position to the contact point
-            ball["y"] = contact_y  # Reset ball's y position to the contact point
-            ball["dx"] = abs(ball["dx"])  # Reverse the horizontal direction of the ball to bounce off the left paddle
-
-    # Check collision with the right paddle.
-    elif (
-        ball["dx"] > 0 and  # Ball is moving right
-        previous_x <= right_contact_x and  # Ball was previously to the left of the right paddle's front edge
-        ball["x"] >= right_contact_x  # Ball is now at or to the right of the right paddle's front edge
-    ):
-        # Estimate the ball's vertical position at the time of contact
-        fraction = (right_contact_x - previous_x) / (ball["x"] - previous_x)
-        contact_y = previous_y + (ball["y"] - previous_y) * fraction
-
-        # Check for vertical overlap
-        if abs(contact_y - paddles["2"]) <= (half_height + BALL_RADIUS):
-            ball["x"] = right_contact_x  # Reset ball's x position to the contact point
-            ball["y"] = contact_y  # Reset ball's y position to the contact point
-            ball["dx"] = -abs(ball["dx"])  # Reverse the horizontal direction of the ball to bounce off the right paddle
-
 # --- Ball update ---
 # Function to update the ball's position based on its velocity and the elapsed time since the last update. 
 # It also checks for collisions with the boundaries of the game area and resets the ball's position if it goes out of bounds.
-def update_ball(delta_time):
-    """Update the ball's position and handle wall collisions."""
+# seen.++++++++++++++++++++++++++++++++UPDATE
 
-    # Critical section: ensure that the ball's position is updated safely without interference from other threads.
-    # The game_lock is used to synchronize access to the ball's position and velocity, 
-    # preventing race conditions when multiple threads attempt to read or modify the ball's state simultaneously.
+def update_ball(delta_time):
+
     with game_lock:
 
-        # Wait until both players are connected before updating the ball's position.
-        # If a player disconnects, the ball will reset to the center of the screen until both players are connected again.
+        # Wait for both players
         if len(clients) < 2:
             ball["x"] = BALL_START_X
             ball["y"] = BALL_START_Y
@@ -262,41 +213,49 @@ def update_ball(delta_time):
             ball["dy"] = BALL_SPEED_Y
             return
 
-        # Save ball's position before moving it, to check for paddle collisions after the move.
-        previous_x = ball["x"]
-        previous_y = ball["y"]
-
-        # Calculate the new position of the ball
+        # Move ball
         ball["x"] += ball["dx"] * delta_time
         ball["y"] += ball["dy"] * delta_time
 
-        # Calculate the boundaries of the game area based on the window size and ball radius
-        x_limit = WIDTH / 2 - BALL_RADIUS
+        # Wall boundaries
         y_limit = HEIGHT / 2 - BALL_RADIUS
 
-        # Check for paddle collisions after moving the ball
-        check_paddle_collision(previous_x, previous_y)
-
-        # Top wall collision
-        # If the ball's y-coordinate exceeds the upper boundary of the game area, 
-        # it is reset to the boundary and its vertical velocity is reversed to simulate a bounce.
+        # Bounce off top and bottom
         if ball["y"] >= y_limit:
-            ball["y"] = y_limit   # Reset the ball's y-coordinate to the upper boundary of the game area
-            ball["dy"] = -abs(ball["dy"])  # Reverse the vertical direction of the ball to bounce off the top wall
-
-        # Bottom wall collision
-        # If the ball's y-coordinate goes below the lower boundary of the game area,
-        # it is reset to the boundary and its vertical velocity is reversed to simulate a bounce.
+            ball["y"] = y_limit
+            ball["dy"] = -abs(ball["dy"])
         elif ball["y"] <= -y_limit:
-            ball["y"] = -y_limit    # Reset the ball's y-coordinate to the lower boundary of the game area
-            ball["dy"] = abs(ball["dy"])  # Reverse the vertical direction of the ball to bounce off the bottom wall
+            ball["y"] = -y_limit
+            ball["dy"] = abs(ball["dy"])
 
-        # Temporary ball reset if it goes out of bounds horizontally (left or right)
-        # If the ball's x-coordinate goes beyond the left or right boundaries of the game area,
-        # it is reset to the center of the screen and its velocity is reset to the initial values.
-        if abs(ball["x"]) >= x_limit:
-            ball["x"] = BALL_START_X  # Reset the ball's x-coordinate to the center of the screen
-            ball["y"] = BALL_START_Y  # Reset the ball's y-coordinate to the center of the screen
+        # Paddle collision boundaries
+        paddle_x = WIDTH / 2 - 50
+        paddle_half_height = 50
+
+        # Right paddle (Player 2)
+        if ball["dx"] > 0:
+            if ball["x"] + BALL_RADIUS >= paddle_x:
+                if abs(ball["y"] - paddles["2"]) <= paddle_half_height + BALL_RADIUS:
+                    ball["x"] = paddle_x - BALL_RADIUS
+                    ball["dx"] = -abs(ball["dx"])
+
+        # Left paddle (Player 1)
+        elif ball["dx"] < 0:
+            if ball["x"] - BALL_RADIUS <= -paddle_x:
+                if abs(ball["y"] - paddles["1"]) <= paddle_half_height + BALL_RADIUS:
+                    ball["x"] = -paddle_x + BALL_RADIUS
+                    ball["dx"] = abs(ball["dx"])
+
+        # Reset ball when it passes a paddle
+        if ball["x"] > WIDTH / 2 or ball["x"] < -WIDTH / 2:
+            ball["x"] = BALL_START_X
+            ball["y"] = BALL_START_Y
+            ball["dx"] = -ball["dx"]
+            ball["dy"] = BALL_SPEED_Y
+
+#=================================================UPDATE
+
+
 
 # --- Game update thread ---
 # Function to update and broadcast the game state at regular intervals.
