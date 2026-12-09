@@ -23,7 +23,8 @@ from config import (
     BALL_START_Y,
     BALL_RADIUS,
     BALL_SPEED_X,
-    BALL_SPEED_Y
+    BALL_SPEED_Y,
+    WIN_SCORE
 )
 
 
@@ -39,6 +40,10 @@ scores = {
     "1": 0, # Left team (Player 1) score
     "2": 0  # Right team (Player 2) score
 }
+
+# Stores the winner of the current match.
+# None indicates that no player has won yet.
+winner = None
 
 # Stores the current position of the ball in the game.
 ball = {
@@ -74,6 +79,8 @@ def send_message(conn, message):
 def disconnect_client(conn, player_id):
     """Remove a disconnected player from the server."""
 
+    global winner  # Declare winner as global to modify its value within this function.
+
     removed = False
 
     # Critical section: ensure that the socket still belongs to the player before removing it.
@@ -86,6 +93,7 @@ def disconnect_client(conn, player_id):
             # Reset the scores for the next match.
             scores["1"] = 0
             scores["2"] = 0
+            winner = None  # Reset the winner for the next match.
 
             # Reset the ball for the next match.
             ball["x"] = BALL_START_X
@@ -119,7 +127,8 @@ def broadcast_state():
             "type": "state",
             "paddles": paddles.copy(),   # Create a copy of the paddles dictionary to avoid race conditions when sending data to clients
             "ball": ball.copy(),         # Create a copy of the ball dictionary to avoid race conditions when sending data to clients
-            "scores": scores.copy()      # Create a copy of the scores dictionary to avoid race conditions when sending data to clients
+            "scores": scores.copy(),      # Create a copy of the scores dictionary to avoid race conditions when sending data to clients
+            "winner": winner              # Include the winner in the game state
         }
 
         connections = list(clients.items())
@@ -197,6 +206,10 @@ def handle_client(conn, player_id):
                     if clients.get(player_id) is not conn:
                         return
 
+                    # Ignore movement input if the match has already been won.
+                    if winner is not None:
+                        continue
+
                     if direction == "up":
                         change = PADDLE_SPEED
                     else:
@@ -221,8 +234,15 @@ def handle_client(conn, player_id):
 # seen.++++++++++++++++++++++++++++++++UPDATE
 
 def update_ball(delta_time):
+    """Update ball movement, collisions, and scoring based on match results."""
+
+    global winner  # Declare winner as global to modify its value within this function.
 
     with game_lock:
+
+        # Stop gameplay if a player has already won the match.
+        if winner is not None:
+            return
 
         # Wait for both players
         if len(clients) < 2:
@@ -290,6 +310,14 @@ def update_ball(delta_time):
             # Serve toward the right.
             ball["dx"] = abs(BALL_SPEED_X)
             ball["dy"] = BALL_SPEED_Y
+
+        # Check whether either player has won.
+        if scores["1"] >= WIN_SCORE:
+            winner = "1"
+
+        elif scores["2"] >= WIN_SCORE:
+            winner = "2"
+
 
 
 #=================================================UPDATE

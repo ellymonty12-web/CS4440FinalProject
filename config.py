@@ -34,3 +34,6 @@ BALL_RADIUS = 10
 # You can adjust these values to change the initial speed of the ball in each direction.
 BALL_SPEED_X = 240 # Speed of the ball in the X direction (units per second)
 BALL_SPEED_Y = 180 # Speed of the ball in the Y direction (units per second)
+
+# --- Match settings ---
+WIN_SCORE = 5  # Number of points a player needs to win the game

@@ -81,6 +81,18 @@ scoreboard.goto(0, 195)
 # Store the last displayed scores.
 displayed_scores = None
 
+# Match result display.
+result_display = turtle.Turtle()
+result_display.hideturtle()
+result_display.speed(0)
+result_display.color("yellow")
+result_display.penup()
+result_display.goto(0, 60)
+
+# Store the last displayed winner.
+displayed_winner = None
+
+
 # Center line
 center_line = turtle.Turtle()
 center_line.hideturtle()
@@ -172,6 +184,35 @@ def update_scoreboard(scores):
     displayed_scores = scores.copy()
 
 
+def update_winner(winner):
+    """Display the result of a completed match."""
+
+    global displayed_winner
+
+    # Only redraw when the match result changes.
+    if winner == displayed_winner:
+        return
+
+    # Clear any previous match result.
+    result_display.clear()
+
+    if winner is not None:
+
+        # Compare the winner with this client's player ID.
+        if winner == player_id:
+            result = "YOU WIN!"
+        else:
+            result = "YOU LOSE!"
+
+        result_display.write(
+            result,
+            align="center",
+            font=("Arial", 32, "bold")
+        )
+
+    displayed_winner = winner
+
+
 # Update game screen
 def update_screen():
 
@@ -204,6 +245,8 @@ def update_screen():
             if score_data is not None:
                 update_scoreboard(score_data)
 
+            # Display the match result.
+            update_winner(message.get("winner"))
 
             # Update paddles
             left_paddle.sety(paddles["1"])
